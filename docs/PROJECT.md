@@ -158,6 +158,7 @@ PRs #1–#16 are merged. Each was security-reviewed before merge.
 | **#17** | Paired replays for the current week's games (each replayed both ways in the same 40k seasons), and a 0.1-point minimum. |
 | **#18** | Tank mode: a Contend / Tank switch on every team page (`/min/tank`), ranking games by draft position and #1-pick chance. NFL draft order in the simulation (non-playoff teams first, strength-of-schedule tiebreak). Migration 006. Model v5.3. |
 | **Week switcher** | Look ahead to any remaining week, in both modes (`/min/week/13`, `/min/tank/week/13`), with its own share text and preview card. Unknown addresses now return a real 404 on the first visit too. |
+| **Season over** | Once every regular-season game has a score, team pages, preview cards and the start screen switch from picks and odds to how the season ended. |
 
 ### Key results
 
@@ -326,6 +327,19 @@ instantly but be large in September and could not be shared by week. Only
 next week is prebuilt (the current week in the final week: an empty list
 fails the build). Later weeks render on first visit.
 
+**The season-over page reads real games, not the model.** After Week 18 the
+refresh job reloads the schedule, finds nothing to simulate and saves no run,
+but still triggers the rebuild. So the latest odds predate the final games and
+are never shown. `web/lib/seasonEnd.ts` reads the outcome from the playoff
+games: Wild Card hosts won their divisions, visitors are wild cards, and the
+#1 seed is the winner of the division with no host. A tied lead there stays
+"not confirmed" until the Divisional round is listed, and everyone stays
+unconfirmed until all six Wild Card games are. The alternative, porting the
+tiebreakers to TypeScript, could drift from the validated Python. Checked
+against `seed_conference` for all 32 teams in 2022-2025, with the full bracket
+and with only the Wild Card matchups: 256 of 256 correct. No refresh-job or
+database change. The page switches back when a run for a new season is saved.
+
 **Team pages set `ensureStatic = "navigation"`.** Without it, Next.js answers
 the first visit to an address it did not prebuild with an empty shell and
 status 200, before the allowlist runs; only the second visit was a 404. When
@@ -412,10 +426,10 @@ accuracy plus a "model estimate" note under the headline (PR #14). The
 how-it-works page quotes backtest numbers by hand — update it whenever the
 model or `season_backtest.py` results change.
 
-1. **End of season — before the regular season ends (Jan 2027).** With no
-   games left, the guide has nothing to show and will look broken. Needs a
-   "season's over, here's how it ended" state, then a plan for loading the
-   2027 season (`DEFAULT_SEASON`, nflverse schedule release) next fall.
+1. **Load the 2027 season** next fall (`DEFAULT_SEASON`, nflverse schedule
+   release). Until a 2027 run is saved, the site keeps showing how 2026 ended.
+   The final draft order is not shown: it would have to come from the Python
+   rules, in a final run saved by the refresh job.
 2. **Remember the chosen team** — the picker works (PR #11) but does not
    remember a choice, and `/` always goes to the Vikings.
 3. **Refresh timing** — GitHub starts scheduled runs hours late; consider
