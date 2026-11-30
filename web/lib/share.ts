@@ -6,6 +6,7 @@
  *  yourself goes without saying). */
 
 import { chance, pickLabel } from "./format";
+import type { SeasonEnd } from "./seasonEnd";
 import type { PageData } from "./types";
 
 /** How many teams to name. Three fits a text message and a preview card. */
@@ -24,6 +25,11 @@ export interface ShareSummary {
   text: string;
   /** The nicknames named in `text`, most important first. */
   rootFor: string[];
+}
+
+/** The share message once the season is over: no picks and no odds. */
+export function seasonShareText(data: PageData, end: SeasonEnd): string {
+  return `${end.headline}. Final regular-season record: ${data.recordText}.`;
 }
 
 export function shareSummary(data: PageData): ShareSummary {

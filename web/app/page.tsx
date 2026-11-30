@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { directory } from "@/lib/data";
+import { directory, seasonIsOver } from "@/lib/data";
 import type { TeamEntry } from "@/lib/types";
 
 /** The start screen: pick your team.
@@ -50,8 +50,12 @@ function TeamButton({ team }: { team: TeamEntry }) {
 export default async function Home() {
   let teams: TeamEntry[] = [];
   let failed = false;
+  let over = false;
   try {
-    teams = (await directory()).entries;
+    [teams, over] = await Promise.all([
+      directory().then((d) => d.entries),
+      seasonIsOver(),
+    ]);
   } catch {
     failed = true;
   }
@@ -64,13 +68,21 @@ export default async function Home() {
             WhoToRoot
           </span>
           <h1 className="font-display mt-6 text-[34px] leading-[1.12] font-bold">
-            Who should you root for{" "}
-            <span className="text-gold">this week?</span>
+            {over ? (
+              <>
+                The regular season is <span className="text-gold">over.</span>
+              </>
+            ) : (
+              <>
+                Who should you root for{" "}
+                <span className="text-gold">this week?</span>
+              </>
+            )}
           </h1>
           <p className="mt-3 max-w-[560px] text-sm leading-relaxed text-lavender">
-            Pick your team. We&apos;ll rank every other game by how much it
-            moves your chances of making the playoffs, winning the division and
-            earning the #1 seed.
+            {over
+              ? "Pick your team to see how its season ended."
+              : "Pick your team. We'll rank every other game by how much it moves your chances of making the playoffs, winning the division and earning the #1 seed."}
           </p>
         </div>
       </header>

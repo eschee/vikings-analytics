@@ -68,6 +68,38 @@ export async function shareImage(
 
   const data = result.data;
   const t = data.theme;
+
+  // Season over: the result, never the out-of-date picks and odds below.
+  if (data.seasonEnd) {
+    return new ImageResponse(
+      (
+        <div
+          style={{
+            width: "100%",
+            height: "100%",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            padding: "64px 72px",
+            background: t.bg,
+            color: t.fg,
+          }}
+        >
+          <div style={{ display: "flex", fontSize: 30, fontWeight: 700 }}>
+            WhoToRoot
+          </div>
+          <div style={{ display: "flex", fontSize: 76, fontWeight: 700, lineHeight: 1.1 }}>
+            {data.seasonEnd.headline}
+          </div>
+          <div style={{ display: "flex", fontSize: 40, color: t.muted }}>
+            {`${data.season} season · ${data.teamNick} ${data.recordText}`}
+          </div>
+        </div>
+      ),
+      size,
+    );
+  }
+
   const summary = shareSummary(data);
 
   return new ImageResponse(

@@ -13,9 +13,11 @@ import { cacheLife } from "next/cache";
 import {
   MissingDatabaseError,
   allowedTeams,
+  isSeasonOver,
   latestRun,
   nicknames,
   runWeeks,
+  seasonGames,
   teamInfo,
   teamOdds,
   teamDirectory,
@@ -23,6 +25,7 @@ import {
   weekImpacts,
 } from "./db";
 import { isHexColour, teamTheme } from "./colors";
+import { buildSeasonEnd } from "./seasonEnd";
 import {
   GOAL_LABELS,
   MODE_GOALS,
@@ -86,6 +89,16 @@ export async function weekToPrerender(): Promise<number | null> {
   if (!run || teams.length === 0) return null;
   const weeks = await runWeeks(run.run_id, teams[0]);
   return weeks.find((w) => w > run.week) ?? weeks[0] ?? null;
+}
+
+/** Whether the latest run's season is finished, for the start screen. Team
+ *  pages do not use this: they decide inside loadPageData, so the decision
+ *  and the numbers beside it are always cached together. */
+export async function seasonIsOver(): Promise<boolean> {
+  "use cache";
+  cacheLife("hours");
+  const run = await latestRun();
+  return run ? isSeasonOver(run.season) : false;
 }
 
 /** All 32 teams for the picker, with their raw colours for the banner.
@@ -279,14 +292,32 @@ export async function loadPageData(
   }
   const week = requestedWeek ?? run.week;
 
-  const [team, record, odds, nicks, impacts, dir] = await Promise.all([
+  const [team, record, odds, nicks, impacts, dir, over] = await Promise.all([
     teamInfo(abbr),
     teamRecord(abbr, run.season),
     teamOdds(run.run_id, abbr),
     nicknames(),
     weekImpacts(run.run_id, abbr, week, mode === "tank"),
     directory(),
+    isSeasonOver(run.season),
   ]);
+
+  // When the season is over the latest run predates the final games, so its
+  // odds and picks are out of date. The page shows this instead of them.
+  const seasonEnd = over
+    ? buildSeasonEnd(
+        abbr,
+        (await seasonGames(run.season)).map((g) => ({
+          gameType: g.game_type,
+          home: g.home_team,
+          away: g.away_team,
+          homeScore: g.home_score,
+          awayScore: g.away_score,
+          kickoff: g.kickoff,
+        })),
+        dir.entries,
+      )
+    : null;
   const colours = dir.colours[abbr];
   const confOf = Object.fromEntries(
     dir.entries.map((e) => [e.abbr, e.conference]),
@@ -417,6 +448,7 @@ export async function loadPageData(
     // "switch to division at 97%" rule.
     // Tank mode has no Overall (see TANK_WEIGHTS): draft position leads.
     defaultGoal: mode === "tank" ? "draft" : "overall",
+    seasonEnd,
     ownGame: views.find((g) => g.isOwnGame) ?? null,
     games: views.filter((g) => !g.isOwnGame),
     },
