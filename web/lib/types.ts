@@ -4,6 +4,7 @@
  *  needs. */
 
 import type { TeamTheme } from "./colors";
+import type { SeasonEnd } from "./seasonEnd";
 
 export type GoalKey =
   | "playoffs"
@@ -248,6 +249,9 @@ export interface PageData {
   /** How many seasons the latest run simulated, from sim_runs.n_sims. */
   nSims: number;
   defaultGoal: Ranking;
+  /** Set once the regular season is over. The odds and games here are then
+   *  out of date and must not be shown: render this instead. */
+  seasonEnd: SeasonEnd | null;
   ownGame: GameView | null;
   games: GameView[];
 }

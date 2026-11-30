@@ -20,13 +20,9 @@ import type { PageData } from "@/lib/types";
  *  In tank mode that figure is the projected draft pick instead.
  */
 
-export default function Header({ data }: { data: PageData }) {
-  const headlinePct = `${Math.round(data.playoffPct)}%`;
-  // What the other switches carry along: nothing for the current week, so
-  // those links stay on the plain addresses.
-  const chosenWeek = data.week === data.currentWeek ? null : data.week;
-  const t = data.theme;
-  const vars = {
+/** The team's colours as CSS variables, for any banner's `style`. */
+export function bannerStyle(t: PageData["theme"]): CSSProperties {
+  return {
     "--team-bg": t.bg,
     "--team-fg": t.fg,
     "--team-accent": t.accent,
@@ -34,6 +30,13 @@ export default function Header({ data }: { data: PageData }) {
     "--team-line": t.line,
     "--team-soft": t.soft,
   } as CSSProperties;
+}
+
+export default function Header({ data }: { data: PageData }) {
+  const headlinePct = `${Math.round(data.playoffPct)}%`;
+  // What the other switches carry along: nothing for the current week, so
+  // those links stay on the plain addresses.
+  const chosenWeek = data.week === data.currentWeek ? null : data.week;
 
   return (
     // The band always spans the window. The inner div limits the content with
@@ -41,7 +44,7 @@ export default function Header({ data }: { data: PageData }) {
     // header text lines up with the cards below. It is also `relative`, so
     // the picker's panel can be positioned under the button.
     <header
-      style={vars}
+      style={bannerStyle(data.theme)}
       className="bg-(--team-bg) pt-5 pb-7 text-(--team-fg) lg:pt-6 lg:pb-9"
     >
       <div className="relative mx-auto max-w-[600px] px-5 lg:max-w-[1180px] lg:px-8">

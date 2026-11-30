@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import Guide from "@/components/Guide";
 import Header from "@/components/Header";
+import SeasonOver from "@/components/SeasonOver";
 import {
   directory,
   loadPageData,
@@ -132,6 +133,11 @@ export async function renderTeamPage(
         message={result.failure.message}
       />
     );
+  }
+
+  // Both modes and every week address: none has a current guide any more.
+  if (result.data.seasonEnd) {
+    return <SeasonOver data={result.data} end={result.data.seasonEnd} />;
   }
 
   return (

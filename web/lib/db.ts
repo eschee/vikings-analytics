@@ -75,6 +75,48 @@ export async function runWeeks(
   return rows.map((r) => Number(r.week));
 }
 
+/** Has every regular-season game of this season been scored? One small row,
+ *  so the check costs little on the pages that need nothing more. False, not
+ *  null, when the season has no games: missing data is not a finished season.
+ *  Mirrors regularSeasonOver in lib/seasonEnd.ts. */
+export async function isSeasonOver(season: number): Promise<boolean> {
+  const sql = client();
+  const rows = (await sql`
+    SELECT coalesce(
+             bool_and(home_score IS NOT NULL AND away_score IS NOT NULL),
+             false) AS over
+    FROM games
+    WHERE season = ${season} AND game_type = 'REG'
+  `) as { over: boolean }[];
+  return rows[0]?.over === true;
+}
+
+export interface SeasonGameRow {
+  game_type: string;
+  home_team: string;
+  away_team: string;
+  home_score: number | null;
+  away_score: number | null;
+  kickoff: string | null;
+}
+
+/** Every game of one season, playoffs included. Only read once the regular
+ *  season is over. Kickoffs carry a date because playoff games are spread
+ *  over a month. */
+export async function seasonGames(season: number): Promise<SeasonGameRow[]> {
+  const sql = client();
+  return (await sql`
+    SELECT game_type, home_team, away_team, home_score, away_score,
+           to_char(((gameday + gametime::time)
+                    AT TIME ZONE 'America/New_York')
+                    AT TIME ZONE 'America/Chicago',
+                   'Dy Mon FMDD, FMHH12:MI AM') || ' CT' AS kickoff
+    FROM games
+    WHERE season = ${season}
+    ORDER BY week, game_id
+  `) as SeasonGameRow[];
+}
+
 /** The teams a URL may name. Everything else is a 404.
  *
  *  Read from the database rather than hardcoded, so the allowlist cannot
