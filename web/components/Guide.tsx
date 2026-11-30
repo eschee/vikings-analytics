@@ -8,6 +8,7 @@ import GoalSelector from "./GoalSelector";
 import RootForRow from "./RootForRow";
 import ShareButton from "./ShareButton";
 import YourGameCard from "./YourGameCard";
+import { teamPath } from "@/lib/format";
 import { shareSummary, type ShareSummary } from "@/lib/share";
 import {
   goalsOf,
@@ -37,10 +38,14 @@ import {
  *  reordering one copy with CSS grid, would make the visual order differ from
  *  the reading order on one of the two layouts. */
 
-function Extras({ share }: { share: ShareSummary }) {
+function Extras({ share, week }: { share: ShareSummary; week: number }) {
   return (
     <>
-      <ShareButton title={share.title} text={share.text} />
+      <ShareButton
+        title={share.title}
+        text={share.text}
+        label={`Share the week ${week} guide`}
+      />
       {/* The timestamp lives in the header, so the footer does not repeat
           it. */}
       <footer className="pb-4 text-center">
@@ -72,6 +77,8 @@ export default function Guide({ data }: { data: PageData }) {
   const tank = data.mode === "tank";
   // A run saved before tank mode has no draft numbers to rank by.
   const tankUnavailable = tank && data.avgDraftPick === null;
+  const future = data.week > data.currentWeek;
+  const when = future ? `in week ${data.week}` : "this week";
   const [openId, setOpenId] = useState<string | null>(null);
   const toggle = (id: string) => setOpenId((cur) => (cur === id ? null : id));
   // The share message always uses the Overall ranking, whatever the reader
@@ -109,9 +116,15 @@ export default function Guide({ data }: { data: PageData }) {
             ranking={ranking}
             mode={data.mode}
           />
+        ) : future ? (
+          // Only said of future weeks, where every game is still to be
+          // played. In the current week a missing game may just be over.
+          <p className="rounded-2xl border border-line bg-card px-5 py-4 text-sm text-muted">
+            The {data.teamNick} have a bye in week {data.week}.
+          </p>
         ) : null}
         <div className="hidden space-y-6 lg:block">
-          <Extras share={share} />
+          <Extras share={share} week={data.week} />
         </div>
       </aside>
 
@@ -128,6 +141,17 @@ export default function Guide({ data }: { data: PageData }) {
               withOverall={!tank}
             />
           </div>
+
+          {future ? (
+            <p className="rounded-2xl border border-line bg-card px-5 py-4 text-sm leading-relaxed text-muted">
+              <span className="font-semibold text-brand">
+                An early look at week {data.week}.
+              </span>{" "}
+              Earlier games still have to be played, so these picks can change.
+              They are also rougher than the current week&apos;s, and can make
+              a game look a little more important than it is.
+            </p>
+          ) : null}
 
           {tank ? (
             <p className="text-sm leading-relaxed text-muted">
@@ -146,10 +170,14 @@ export default function Guide({ data }: { data: PageData }) {
                 The {data.teamNick} are all but out of the playoff race
               </span>{" "}
               — they reach the playoffs in under 1% of simulated seasons, so
-              no result this week moves their odds much. Any games that still
+              no result {when} moves their odds much. Any games that still
               matter a little are listed below.{" "}
               <a
-                href={`/${data.teamAbbr.toLowerCase()}/tank`}
+                href={teamPath(
+                  data.teamAbbr,
+                  "tank",
+                  data.week === data.currentWeek ? null : data.week,
+                )}
                 className="font-semibold text-brand underline underline-offset-2"
               >
                 Switch to tank mode
@@ -183,8 +211,8 @@ export default function Guide({ data }: { data: PageData }) {
             // matters" twice reads like an error.
             <p className="rounded-2xl border border-line bg-card px-5 py-4 text-sm text-muted">
               {tank
-                ? "No other game this week moves your draft position beyond simulation noise."
-                : "No other game this week moves your odds beyond simulation noise."}
+                ? `No other game ${when} moves your draft position beyond simulation noise.`
+                : `No other game ${when} moves your odds beyond simulation noise.`}
             </p>
           )}
         </section>
@@ -209,7 +237,7 @@ export default function Guide({ data }: { data: PageData }) {
       </div>
 
       <div className="space-y-6 lg:hidden">
-        <Extras share={share} />
+        <Extras share={share} week={data.week} />
       </div>
     </main>
   );

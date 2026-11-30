@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 import { loadPageData, teamAllowlist } from "./data";
-import { pickLabel } from "./format";
+import { parseWeek, pickLabel } from "./format";
 import { shareSummary } from "./share";
 import type { Mode } from "./types";
 
@@ -24,15 +24,23 @@ const HOUSE = { bg: "#2b1758", fg: "#ffffff", accent: "#f2b705", muted: "#cfc4e8
 
 /** Draw the card for one team in one mode. The segment is untrusted input:
  *  it is checked against the allowlist before it reaches any query. */
-export async function shareImage(team: string, mode: Mode) {
+export async function shareImage(
+  team: string,
+  mode: Mode,
+  /** The raw URL segment on a chosen-week route. An invalid one gets the
+   *  plain house card, like an unknown team. */
+  weekSegment?: string,
+) {
+  const week = weekSegment === undefined ? null : parseWeek(weekSegment);
+  const badWeek = weekSegment !== undefined && week === null;
   let allowed: string[] = [];
   try {
     allowed = await teamAllowlist();
   } catch {
     allowed = [];
   }
-  const result = allowed.includes(team.toUpperCase())
-    ? await loadPageData(team, mode)
+  const result = !badWeek && allowed.includes(team.toUpperCase())
+    ? await loadPageData(team, mode, week)
     : null;
 
   if (!result || !result.ok) {
@@ -92,7 +100,7 @@ export async function shareImage(team: string, mode: Mode) {
           <div style={{ display: "flex", fontSize: 76, fontWeight: 700, lineHeight: 1.1, marginTop: 8 }}>
             {summary.rootFor.length > 0
               ? summary.rootFor.join(" · ")
-              : "No one this week"}
+              : `No one in week ${data.week}`}
           </div>
         </div>
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/** Share this week's guide.
+/** Share the guide for the week on screen.
  *
  *  WHICH PATH, AND WHY
  *
@@ -33,9 +33,12 @@ const COPIED_MS = 3000;
 export default function ShareButton({
   title,
   text,
+  label,
 }: {
   title: string;
   text: string;
+  /** The button's wording, naming the week being shared. */
+  label: string;
 }) {
   const [state, setState] = useState<State>("idle");
   const [url, setUrl] = useState("");
@@ -85,7 +88,7 @@ export default function ShareButton({
         className="font-display flex w-full items-center justify-center gap-2 rounded-2xl bg-gold px-5 py-4 text-lg font-bold text-brand"
       >
         <span aria-hidden="true">{copied ? "✓" : "↑"}</span>
-        {copied ? "Link copied" : "Share this week’s guide"}
+        {copied ? "Link copied" : label}
       </button>
 
       {/* Announced to screen readers; on screen it adds a hint under the

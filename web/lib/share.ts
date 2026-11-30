@@ -57,7 +57,7 @@ export function shareSummary(data: PageData): ShareSummary {
       text:
         names.length > 0
           ? `${lead} root for the ${list(names)}.${pick}`
-          : `${lead} no game this week moves the draft order.${pick}`,
+          : `${lead} no game moves the draft order.${pick}`,
       rootFor: names,
     };
   }
@@ -67,7 +67,7 @@ export function shareSummary(data: PageData): ShareSummary {
   const text =
     rootFor.length > 0
       ? `${lead} root for the ${list(rootFor)}. ${pct}`
-      : `${lead} no other game this week moves the needle. ${pct}`;
+      : `${lead} no other game moves the needle. ${pct}`;
 
   return {
     title: `Who should ${data.teamNick} fans root for? — WhoToRoot`,
