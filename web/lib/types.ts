@@ -227,7 +227,12 @@ export interface PageData {
   division: string;
   conference: string;
   recordText: string;
+  /** The week on screen. */
   week: number;
+  /** The week being played now, according to the latest run. */
+  currentWeek: number;
+  /** Every week the latest run has numbers for, in order. */
+  weeks: number[];
   season: number;
   playoffPct: number;
   divisionPct: number;

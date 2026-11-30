@@ -55,6 +55,26 @@ export async function latestRun(): Promise<RunRow | null> {
   return rows[0] ?? null;
 }
 
+/** The weeks one run has numbers for: the current week through the last one
+ *  with games left. This is the allowlist for a week in the URL. Every run
+ *  covers every remaining game for all 32 teams, so the list is the same for
+ *  each team; filtering by team just lets Postgres use the (run, team) index
+ *  instead of reading the whole grid. */
+export async function runWeeks(
+  runId: number,
+  abbr: string,
+): Promise<number[]> {
+  const sql = client();
+  const rows = (await sql`
+    SELECT DISTINCT g.week
+    FROM game_impacts i
+    JOIN games g ON g.game_id = i.game_id
+    WHERE i.run_id = ${runId} AND i.team = ${abbr}
+    ORDER BY g.week
+  `) as { week: number }[];
+  return rows.map((r) => Number(r.week));
+}
+
 /** The teams a URL may name. Everything else is a 404.
  *
  *  Read from the database rather than hardcoded, so the allowlist cannot
