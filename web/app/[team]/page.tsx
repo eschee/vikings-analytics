@@ -27,6 +27,11 @@ export async function generateMetadata({
    "blocking-prerender-viewport-runtime". The toolbar keeps the house purple
    from layout.tsx; the banner itself still takes the team's colours. */
 
+/** Finish a page that was not built ahead before sending anything. Otherwise
+ *  Next.js sends an empty shell with status 200 before the allowlist check
+ *  runs, so the first visit to a bad address is not a real 404. */
+export const ensureStatic = "navigation";
+
 export async function generateStaticParams() {
   return teamStaticParams();
 }

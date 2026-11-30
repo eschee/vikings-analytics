@@ -15,6 +15,7 @@ import {
   allowedTeams,
   latestRun,
   nicknames,
+  runWeeks,
   teamInfo,
   teamOdds,
   teamDirectory,
@@ -59,6 +60,7 @@ const TIER_LABELS: Record<Tier, string> = {
  */
 export type LoadFailure =
   | { reason: "unknown-team"; message: string }
+  | { reason: "unknown-week"; message: string }
   | { reason: "no-database"; message: string }
   | { reason: "no-runs"; message: string };
 
@@ -71,6 +73,19 @@ export async function teamAllowlist(): Promise<string[]> {
   "use cache";
   cacheLife("hours");
   return allowedTeams();
+}
+
+/** The week worth building ahead of time: next week, the one a reader is most
+ *  likely to look ahead to. In the final week there is no next one, so this
+ *  is the current week instead -- never nothing, because Next.js fails the
+ *  build when a route lists no pages. Null only when no run is stored. */
+export async function weekToPrerender(): Promise<number | null> {
+  "use cache";
+  cacheLife("hours");
+  const [run, teams] = await Promise.all([latestRun(), allowedTeams()]);
+  if (!run || teams.length === 0) return null;
+  const weeks = await runWeeks(run.run_id, teams[0]);
+  return weeks.find((w) => w > run.week) ?? weeks[0] ?? null;
 }
 
 /** All 32 teams for the picker, with their raw colours for the banner.
@@ -198,6 +213,8 @@ function buildOverall(
 export async function loadPageData(
   teamParam: string,
   mode: Mode = "contend",
+  /** Which week to show; null means the current one. */
+  requestedWeek: number | null = null,
 ): Promise<LoadResult> {
   // The simulation runs three times a week, so an hour-old page is never
   // misleading. The GitHub Action also pokes a Vercel deploy hook after each
@@ -211,6 +228,7 @@ export async function loadPageData(
   // team is a 404, never an empty page that looks like a real answer.
   let allowed: string[];
   let run: Awaited<ReturnType<typeof latestRun>>;
+  let weeks: number[];
   try {
     allowed = await allowedTeams();
     if (!allowed.includes(abbr)) {
@@ -223,6 +241,7 @@ export async function loadPageData(
       };
     }
     run = await latestRun();
+    weeks = run ? await runWeeks(run.run_id, abbr) : [];
   } catch {
     return {
       ok: false,
@@ -246,12 +265,26 @@ export async function loadPageData(
     };
   }
 
+  // The week's allowlist, the same idea as the team's: only a week this run
+  // has numbers for may reach the query below. A finished week is a 404 too,
+  // because its impacts are gone once the games are played.
+  if (requestedWeek !== null && !weeks.includes(requestedWeek)) {
+    return {
+      ok: false,
+      failure: {
+        reason: "unknown-week",
+        message: `There is no guide for week ${requestedWeek}`,
+      },
+    };
+  }
+  const week = requestedWeek ?? run.week;
+
   const [team, record, odds, nicks, impacts, dir] = await Promise.all([
     teamInfo(abbr),
     teamRecord(abbr, run.season),
     teamOdds(run.run_id, abbr),
     nicknames(),
-    weekImpacts(run.run_id, abbr, run.week, mode === "tank"),
+    weekImpacts(run.run_id, abbr, week, mode === "tank"),
     directory(),
   ]);
   const colours = dir.colours[abbr];
@@ -365,7 +398,9 @@ export async function loadPageData(
     division: team?.team_division ?? "",
     conference: team?.team_conf ?? "",
     recordText: record.text,
-    week: run.week,
+    week,
+    currentWeek: run.week,
+    weeks,
     season: run.season,
     playoffPct,
     divisionPct: num(odds?.division_pct),

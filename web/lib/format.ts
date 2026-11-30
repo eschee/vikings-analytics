@@ -1,5 +1,25 @@
 /** Small display helpers. All return plain strings. */
 
+/** A team page's address. Every link to one is built here, so switching team,
+ *  mode or week cannot accidentally drop one of the other two. A null week
+ *  means the current one, which has no week in its address: /min always
+ *  follows the season, while /min/week/13 stays on week 13. */
+export function teamPath(
+  team: string,
+  mode: "contend" | "tank",
+  week: number | null = null,
+): string {
+  const base = `/${team.toLowerCase()}${mode === "tank" ? "/tank" : ""}`;
+  return week === null ? base : `${base}/week/${week}`;
+}
+
+/** Read a week from the URL. Accepts only plain digits with no leading zero,
+ *  so each week has one address ("013" and "1e1" are rejected). Null means
+ *  invalid. This checks the shape; loadPageData checks the week exists. */
+export function parseWeek(segment: string): number | null {
+  return /^[1-9][0-9]?$/.test(segment) ? Number(segment) : null;
+}
+
 export function pct(value: number, digits = 0): string {
   return `${value.toFixed(digits)}%`;
 }

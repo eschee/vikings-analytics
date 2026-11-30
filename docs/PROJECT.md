@@ -157,6 +157,7 @@ PRs #1–#16 are merged. Each was security-reviewed before merge.
 | **#16** | Per-game significance tiers, 200k sims, other-conference games never ranked, and "Too close to call" / "Can't really affect you" groups. |
 | **#17** | Paired replays for the current week's games (each replayed both ways in the same 40k seasons), and a 0.1-point minimum. |
 | **#18** | Tank mode: a Contend / Tank switch on every team page (`/min/tank`), ranking games by draft position and #1-pick chance. NFL draft order in the simulation (non-playoff teams first, strength-of-schedule tiebreak). Migration 006. Model v5.3. |
+| **Week switcher** | Look ahead to any remaining week, in both modes (`/min/week/13`, `/min/tank/week/13`), with its own share text and preview card. Unknown addresses now return a real 404 on the first visit too. |
 
 ### Key results
 
@@ -272,7 +273,7 @@ per (season, conference) so a replay repeats them. Only the two teams'
 conferences are re-seeded. Adds ~4 minutes per run. Week-10 check for MIN:
 conditioning said LA @ ARI moved the division 0.82 points; paired showed
 −0.01 — the conditioning figure was noise. Future weeks still use
-conditioning (below), but the site only shows the current week.
+conditioning (below); the site labels them an early look.
 
 **Tank mode is a separate page, not a fourth goal in the Overall score.**
 It tells a fan to root against their own team, so it lives at its own
@@ -316,6 +317,20 @@ database. Kickoffs are stored Eastern, displayed Central, and the conversion
 happens in the query — so the rendered string is identical for every reader
 and no date library enters the bundle.
 
+**Each week has its own address, checked twice.** Every run already stores
+impacts for all remaining weeks, so looking ahead needed no database change.
+`parseWeek` accepts only plain digits, then `loadPageData` accepts only weeks
+the latest run covers; finished weeks 404. `/min` always follows the current
+week. The alternative, sending every week with one page, would switch
+instantly but be large in September and could not be shared by week. Only
+next week is prebuilt (the current week in the final week: an empty list
+fails the build). Later weeks render on first visit.
+
+**Team pages set `ensureStatic = "navigation"`.** Without it, Next.js answers
+the first visit to an address it did not prebuild with an empty shell and
+status 200, before the allowlist runs; only the second visit was a 404. When
+testing a 404, use an address that server has not seen yet.
+
 **Display strings are built server-side.** The browser receives a small view
 model of finished strings, not rows.
 
@@ -331,6 +346,10 @@ games. Measured on CHI @ DET (week 12): conditioning 0.709 vs forced 0.252, a
 "what it tells us about the teams". Fixing it properly needs two forced runs
 per game — 272 runs — which is why conditioning exists. Market-priced games
 (the current week or two) are unaffected and provably equivalent.
+
+**Week 18 kickoff times are placeholders** until the NFL sets them: on
+2026-11-30 the schedule listed all 16 games for Sunday 1:00 PM Eastern. The
+week switcher shows those times as they are.
 
 **Injuries reach the model only through betting lines.** Weeks with a line
 (the next one or two) pick up news once the line moves and a refresh runs

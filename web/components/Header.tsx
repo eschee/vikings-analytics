@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 
 import ModeSwitch from "./ModeSwitch";
 import TeamPicker from "./TeamPicker";
+import WeekSwitcher from "./WeekSwitcher";
 import { chance, pickLabel } from "@/lib/format";
 import type { PageData } from "@/lib/types";
 
@@ -21,6 +22,9 @@ import type { PageData } from "@/lib/types";
 
 export default function Header({ data }: { data: PageData }) {
   const headlinePct = `${Math.round(data.playoffPct)}%`;
+  // What the other switches carry along: nothing for the current week, so
+  // those links stay on the plain addresses.
+  const chosenWeek = data.week === data.currentWeek ? null : data.week;
   const t = data.theme;
   const vars = {
     "--team-bg": t.bg,
@@ -55,16 +59,22 @@ export default function Header({ data }: { data: PageData }) {
             currentNick={data.teamNick}
             teams={data.directory}
             mode={data.mode}
+            week={chosenWeek}
           />
         </div>
 
-        <div className="mt-4">
-          <ModeSwitch team={data.teamAbbr} mode={data.mode} />
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <ModeSwitch
+            team={data.teamAbbr}
+            mode={data.mode}
+            week={chosenWeek}
+          />
+          <WeekSwitcher data={data} />
         </div>
 
         <div className="mt-5 flex items-center justify-between gap-3">
           <p className="text-sm text-(--team-muted)">
-            {data.teamNick} {data.recordText} · Week {data.week}
+            {data.teamNick} {data.recordText}
           </p>
           <span className="rounded-full border border-(--team-line) px-3 py-1 text-xs font-medium text-(--team-muted)">
             Updated {data.updatedLabel}

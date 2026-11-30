@@ -2,7 +2,13 @@ import { notFound } from "next/navigation";
 
 import Guide from "@/components/Guide";
 import Header from "@/components/Header";
-import { directory, loadPageData, teamAllowlist } from "@/lib/data";
+import {
+  directory,
+  loadPageData,
+  teamAllowlist,
+  weekToPrerender,
+} from "@/lib/data";
+import { parseWeek } from "@/lib/format";
 import type { Mode } from "@/lib/types";
 
 /** Look a URL segment up in the 32-team directory. Returns null for anything
@@ -26,6 +32,28 @@ export async function teamStaticParams() {
   }
 }
 
+/** Next week's page is built ahead for every team; later weeks are rendered
+ *  when first visited. Building all of them would be over a thousand pages in
+ *  September, most never opened before the next refresh replaced them. */
+export async function weekStaticParams() {
+  try {
+    const [teams, week] = await Promise.all([
+      teamAllowlist(),
+      weekToPrerender(),
+    ]);
+    if (teams.length > 0 && week !== null) {
+      return teams.map((abbr) => ({
+        team: abbr.toLowerCase(),
+        week: String(week),
+      }));
+    }
+  } catch {
+    // No database at build time; fall through.
+  }
+  // Must not be empty (the build would fail). The runtime checks still apply.
+  return [{ team: "min", week: "1" }];
+}
+
 /** THE ALLOWLIST. A URL segment is user input, so it is checked against the
  *  32 teams in the database before it reaches any other query, and anything
  *  else gets a real 404 rather than an empty page that looks like an answer.
@@ -45,6 +73,9 @@ export async function teamStaticParams() {
  *  (app/[team]/page.tsx, app/[team]/tank/page.tsx) that passes a constant.
  *  Any other second segment, like /min/foo, matches no route and 404s.
  *
+ *  A WEEK in the URL is checked twice: parseWeek accepts only plain digits,
+ *  then loadPageData accepts only weeks the latest run has numbers for.
+ *
  *  WHY loadPageData RETURNS A RESULT INSTEAD OF THROWING. It is a "use cache"
  *  function, and an error thrown across that boundary arrives as a different
  *  object, so `instanceof` silently fails. That turned an unknown team into a
@@ -62,7 +93,17 @@ function Notice({ title, message }: { title: string; message: string }) {
 
 /** Render one team's page in one mode. Shared by /[team] and /[team]/tank,
  *  so the allowlist check and the error handling cannot drift apart. */
-export async function renderTeamPage(team: string, mode: Mode) {
+export async function renderTeamPage(
+  team: string,
+  mode: Mode,
+  /** The raw URL segment, or undefined on pages that show the current week. */
+  weekSegment?: string,
+) {
+  const week = weekSegment === undefined ? null : parseWeek(weekSegment);
+  if (weekSegment !== undefined && week === null) {
+    notFound();
+  }
+
   let allowed: string[];
   try {
     allowed = await teamAllowlist();
@@ -73,9 +114,12 @@ export async function renderTeamPage(team: string, mode: Mode) {
     notFound();
   }
 
-  const result = await loadPageData(team, mode);
+  const result = await loadPageData(team, mode, week);
   if (!result.ok) {
-    if (result.failure.reason === "unknown-team") {
+    if (
+      result.failure.reason === "unknown-team" ||
+      result.failure.reason === "unknown-week"
+    ) {
       notFound();
     }
     return (

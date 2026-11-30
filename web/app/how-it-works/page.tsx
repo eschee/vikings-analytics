@@ -254,7 +254,9 @@ export default function HowThisWorks() {
               </span>{" "}
               How much a game three or more weeks away matters is estimated a
               little high, because the model partly reads a win as a sign the
-              team is better than it thought.
+              team is better than it thought. The week arrows on a team page
+              look ahead using these rougher numbers: the side-by-side replays
+              described above cover only the current week.
             </li>
             <li>
               <span className="font-semibold text-brand">Ties.</span> Simulated

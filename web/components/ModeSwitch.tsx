@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { teamPath } from "@/lib/format";
 import type { Mode } from "@/lib/types";
 
 /** The Contend / Tank switch in the banner.
@@ -21,12 +22,14 @@ const OPTIONS: { mode: Mode; label: string; hint: string }[] = [
 export default function ModeSwitch({
   team,
   mode,
+  week,
 }: {
   /** Already validated against the 32-team allowlist. */
   team: string;
   mode: Mode;
+  /** Switching mode keeps the chosen week. Null is the current week. */
+  week: number | null;
 }) {
-  const base = `/${team.toLowerCase()}`;
   return (
     <nav aria-label="Mode">
       <ul className="inline-flex rounded-full border border-(--team-line) p-1 text-sm font-semibold">
@@ -35,7 +38,7 @@ export default function ModeSwitch({
           return (
             <li key={o.mode}>
               <Link
-                href={o.mode === "tank" ? `${base}/tank` : base}
+                href={teamPath(team, o.mode, week)}
                 aria-current={active ? "page" : undefined}
                 title={`${o.label}: ${o.hint}`}
                 className={`block rounded-full px-4 py-1.5 ${
